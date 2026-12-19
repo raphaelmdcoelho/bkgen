@@ -9,7 +9,6 @@ services:
       OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID in .env}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET in .env}
-      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
     volumes:
       - bkgen-data:/data
     networks:

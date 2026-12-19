@@ -14,7 +14,6 @@ export function loadConfig() {
     webDir: process.env.WEB_DIR ?? "../web/dist",
     baseUrl,
     secure: baseUrl.startsWith("https:"),
-    sessionSecret: need("SESSION_SECRET"),
     oidcIssuer: need("OIDC_ISSUER"),
     oidcClientId: need("OIDC_CLIENT_ID"),
     oidcClientSecret: need("OIDC_CLIENT_SECRET"),

@@ -14,7 +14,7 @@ npm run dev:web          # :5173, proxies /api
 npm run typecheck && npm test
 ```
 
-Server env: `BASE_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `SESSION_SECRET`; optional `PORT`, `DATABASE_PATH`.
+Server env: `BASE_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`; optional `PORT`, `DATABASE_PATH`.
 
 ## Change the database
 
@@ -31,7 +31,7 @@ One-time setup:
 3. **VPS**:
    ```sh
    mkdir -p /opt/bkgen && cd /opt/bkgen
-   cp <.env.example contents> .env   # fill OIDC_CLIENT_ID/SECRET, SESSION_SECRET=$(openssl rand -base64 32)
+   cp <.env.example contents> .env   # fill BKGEN_DOMAIN, OIDC_ISSUER, OIDC_CLIENT_ID/SECRET
    ```
 4. **Caddy** (rabb-reverse-proxy repo): add `sites/bkgen.caddy`
    ```

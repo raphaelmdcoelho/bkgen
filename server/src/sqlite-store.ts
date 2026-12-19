@@ -6,6 +6,7 @@ import type { Store, User } from "./store.ts";
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, sub TEXT NOT NULL UNIQUE, email TEXT NOT NULL, name TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, data TEXT NOT NULL, expires_at INTEGER NOT NULL);
 `;
 
 export function sqliteStore(path: string): Store {
@@ -32,6 +33,16 @@ export function sqliteStore(path: string): Store {
     },
     async deleteSession(id) {
       db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
+    },
+    async createLogin(data, expiresAt) {
+      const id = randomBytes(32).toString("base64url");
+      db.prepare("DELETE FROM logins WHERE expires_at < ?").run(Date.now());
+      db.prepare("INSERT INTO logins (id, data, expires_at) VALUES (?, ?, ?)").run(id, data, expiresAt);
+      return id;
+    },
+    async takeLogin(id, now) {
+      const row = db.prepare("DELETE FROM logins WHERE id = ? RETURNING data, expires_at").get(id) as { data: string; expires_at: number } | undefined;
+      return row && row.expires_at > now ? row.data : undefined;
     },
   };
 }
