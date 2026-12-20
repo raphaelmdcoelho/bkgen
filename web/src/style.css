@@ -5,3 +5,4 @@
 .spread::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #000; transform: translateX(-1px); pointer-events: none; }
 .spread.placing { cursor: text; }
 .text-item { position: absolute; font: inherit; border: 1px dashed #999; background: transparent; padding: 2px 4px; min-width: 120px; }
+.color-pick { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
