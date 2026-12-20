@@ -29,13 +29,35 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [color, setColor] = useState("#000000");
   const [selected, setSelected] = useState<number | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
+  const [guideSel, setGuideSel] = useState<number | null>(null);
+
+  // Delete/Backspace removes the selected guide (unless typing in a text box).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (guideSel === null || (e.key !== "Delete" && e.key !== "Backspace") || e.target instanceof HTMLInputElement) return;
+      setGuides((gs) => gs.filter((x) => x.id !== guideSel));
+      setGuideSel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [guideSel]);
 
   // New guides start 20mm in from the edge; drag to move, double-click to remove.
   const addGuide = (axis: "v" | "h") => setGuides((g) => [...g, { id: Date.now(), axis, pos: (20 * 96) / 25.4 }]);
   const dragGuide = (e: React.PointerEvent<HTMLDivElement>, g: Guide) => {
     if (e.buttons !== 1 || hand) return;
     const r = e.currentTarget.parentElement!.getBoundingClientRect();
-    const pos = g.axis === "v" ? (e.clientX - r.left) / zoom : (e.clientY - r.top) / zoom;
+    let pos = g.axis === "v" ? (e.clientX - r.left) / zoom : (e.clientY - r.top) / zoom;
+    // Snap to the nearest text box edge or the page center within 6 screen px.
+    const v = g.axis === "v";
+    const targets = [(v ? r.width : r.height) / zoom / 2];
+    e.currentTarget.parentElement!.querySelectorAll(".text-item").forEach((el) => {
+      const b = el.getBoundingClientRect();
+      const [a, z] = v ? [b.left - r.left, b.right - r.left] : [b.top - r.top, b.bottom - r.top];
+      targets.push(a / zoom, z / zoom);
+    });
+    const near = targets.reduce((m, t) => (Math.abs(t - pos) < Math.abs(m - pos) ? t : m), Infinity);
+    if (Math.abs(near - pos) * zoom <= 6) pos = near;
     setGuides((gs) => gs.map((x) => (x.id === g.id ? { ...x, pos } : x)));
   };
 
@@ -123,13 +145,13 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Ruler side="bottom" mm={size.w * 2} />
           <Ruler side="left" mm={size.h} />
           <Ruler side="right" mm={size.h} />
-      <div className={"spread" + (textTool ? " placing" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={place}>
+      <div className={"spread" + (textTool ? " placing" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }}>
         {guides.map((g) => (
           <div
             key={g.id}
-            className={`guide guide-${g.axis}`}
+            className={`guide guide-${g.axis}` + (g.id === guideSel ? " selected" : "")}
             style={{ [g.axis === "v" ? "left" : "top"]: g.pos }}
-            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setGuideSel(g.id); }}
             onPointerMove={(e) => dragGuide(e, g)}
             onDoubleClick={() => setGuides((gs) => gs.filter((x) => x.id !== g.id))}
           />
@@ -151,10 +173,10 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
       </div>
       <Toolbar className="toolbar toolbar-bottom">
         <Toolbar.Bar aria-label="Guidelines">
-          <Toolbar.Button aria-label="Add vertical guide" title="Add vertical guide (drag to move, double-click to remove)" onClick={() => addGuide("v")}>
+          <Toolbar.Button aria-label="Add vertical guide" title="Add vertical guide (drag to move, select + Delete to remove)" onClick={() => addGuide("v")}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8v8M19 8v8" strokeDasharray="2 2" /></svg>
           </Toolbar.Button>
-          <Toolbar.Button aria-label="Add horizontal guide" title="Add horizontal guide (drag to move, double-click to remove)" onClick={() => addGuide("h")}>
+          <Toolbar.Button aria-label="Add horizontal guide" title="Add horizontal guide (drag to move, select + Delete to remove)" onClick={() => addGuide("h")}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M8 5h8M8 19h8" strokeDasharray="2 2" /></svg>
           </Toolbar.Button>
           <Toolbar.Button aria-label="Clear guides" title="Clear guides" onClick={() => setGuides([])}>
