@@ -42,3 +42,4 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .guide-h { left: 0; right: 0; height: 1px; cursor: row-resize; }
 .sheet-scroll.hand .guide { pointer-events: none; }
 .guide.selected { background: #0078ff; box-shadow: 0 0 0 1px rgba(0,120,255,.4); }
+.spread.moving .text-item { cursor: move; }

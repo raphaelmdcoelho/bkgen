@@ -22,6 +22,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [hand, setHand] = useState(false);
+  const [move, setMove] = useState(false);
   const [panning, setPanning] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const clamp = (z: number) => Math.min(4, Math.max(0.25, Math.round(z * 100) / 100));
@@ -108,11 +109,14 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Toolbar.Button aria-label="Back" title="Back" onClick={onBack}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </Toolbar.Button>
-          <Toolbar.Button aria-label="Add text" title="Add text" aria-pressed={textTool} onClick={() => { setTextTool(!textTool); setHand(false); }}>
+          <Toolbar.Button aria-label="Add text" title="Add text" aria-pressed={textTool} onClick={() => { setTextTool(!textTool); setHand(false); setMove(false); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg>
           </Toolbar.Button>
-          <Toolbar.Button aria-label="Hand" title="Hand (or middle mouse button)" aria-pressed={hand} onClick={() => { setHand(!hand); setTextTool(false); }}>
+          <Toolbar.Button aria-label="Hand" title="Hand (or middle mouse button)" aria-pressed={hand} onClick={() => { setHand(!hand); setTextTool(false); setMove(false); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v7M8 13l-1.5-2a1.5 1.5 0 00-2.4 1.8L8 19a5 5 0 004 2h1a5 5 0 005-5v-3" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Move" title="Move text boxes" aria-pressed={move} onClick={() => { setMove(!move); setTextTool(false); setHand(false); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></svg>
           </Toolbar.Button>
           <Toolbar.Button aria-label="Grid" title="Grid" aria-pressed={grid} onClick={() => setGrid(!grid)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16" /></svg>
@@ -145,7 +149,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Ruler side="bottom" mm={size.w * 2} />
           <Ruler side="left" mm={size.h} />
           <Ruler side="right" mm={size.h} />
-      <div className={"spread" + (textTool ? " placing" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }}>
+      <div className={"spread" + (textTool ? " placing" : "") + (move ? " moving" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }}>
         {guides.map((g) => (
           <div
             key={g.id}
@@ -162,6 +166,17 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             className="text-item"
             style={{ left: it.x, top: it.y, color: it.color }}
             onFocus={() => setSelected(it.id)}
+            onPointerDown={(e) => {
+              if (!move) return;
+              e.preventDefault(); // no focus/caret while moving
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setSelected(it.id);
+            }}
+            onPointerMove={(e) => {
+              if (!move || e.buttons !== 1) return;
+              const { movementX: dx, movementY: dy } = e;
+              setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, x: x.x + dx / zoom, y: x.y + dy / zoom } : x)));
+            }}
             value={it.text}
             autoFocus
             aria-label="Text"
