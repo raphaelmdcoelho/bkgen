@@ -35,7 +35,17 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const dragGuide = (e: React.PointerEvent<HTMLDivElement>, g: Guide) => {
     if (e.buttons !== 1 || hand) return;
     const r = e.currentTarget.parentElement!.getBoundingClientRect();
-    const pos = g.axis === "v" ? (e.clientX - r.left) / zoom : (e.clientY - r.top) / zoom;
+    let pos = g.axis === "v" ? (e.clientX - r.left) / zoom : (e.clientY - r.top) / zoom;
+    // Snap to the nearest text box edge or the page center within 6 screen px.
+    const v = g.axis === "v";
+    const targets = [(v ? r.width : r.height) / zoom / 2];
+    e.currentTarget.parentElement!.querySelectorAll(".text-item").forEach((el) => {
+      const b = el.getBoundingClientRect();
+      const [a, z] = v ? [b.left - r.left, b.right - r.left] : [b.top - r.top, b.bottom - r.top];
+      targets.push(a / zoom, z / zoom);
+    });
+    const near = targets.reduce((m, t) => (Math.abs(t - pos) < Math.abs(m - pos) ? t : m), Infinity);
+    if (Math.abs(near - pos) * zoom <= 6) pos = near;
     setGuides((gs) => gs.map((x) => (x.id === g.id ? { ...x, pos } : x)));
   };
 
