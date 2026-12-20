@@ -57,6 +57,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
     if (!panning) return;
     e.currentTarget.scrollLeft -= e.movementX;
     e.currentTarget.scrollTop -= e.movementY;
+    window.scrollBy(-e.movementX, -e.movementY); // the container grows with the sheet, so the page scrolls too
   };
 
   const place = (e: React.MouseEvent<HTMLDivElement>) => {
