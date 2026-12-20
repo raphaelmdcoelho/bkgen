@@ -18,6 +18,7 @@ function Ruler({ side, mm }: { side: "top" | "bottom" | "left" | "right"; mm: nu
 
 export function BookEditor({ size, onBack }: { size: Size; onBack: () => void }) {
   const [textTool, setTextTool] = useState(false);
+  const [grid, setGrid] = useState(false);
   const [items, setItems] = useState<TextItem[]>([]);
   const [color, setColor] = useState("#000000");
   const [selected, setSelected] = useState<number | null>(null);
@@ -45,6 +46,9 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
         <Button variant={textTool ? undefined : "secondary"} aria-pressed={textTool} onClick={() => setTextTool(!textTool)}>
           Add text
         </Button>
+        <Button variant={grid ? undefined : "secondary"} aria-pressed={grid} onClick={() => setGrid(!grid)}>
+          Grid
+        </Button>
         <label className="color-pick">
           Text color
           <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} />
@@ -56,7 +60,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Ruler side="bottom" mm={size.w * 2} />
           <Ruler side="left" mm={size.h} />
           <Ruler side="right" mm={size.h} />
-      <div className={"spread" + (textTool ? " placing" : "")} style={{ width: "100%", height: "100%" }} onClick={place}>
+      <div className={"spread" + (textTool ? " placing" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={place}>
         {items.map((it) => (
           <input
             key={it.id}
