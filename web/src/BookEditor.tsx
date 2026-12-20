@@ -30,6 +30,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [color, setColor] = useState("#000000");
   const [selected, setSelected] = useState<number | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
+  const raw = useRef({ x: 0, y: 0 }); // unsnapped drag position, so snapping never eats movement
   const [guideSel, setGuideSel] = useState<number | null>(null);
 
   // Delete/Backspace removes the selected guide (unless typing in a text box).
@@ -171,11 +172,24 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
               e.preventDefault(); // no focus/caret while moving
               e.currentTarget.setPointerCapture(e.pointerId);
               setSelected(it.id);
+              raw.current = { x: it.x, y: it.y };
             }}
             onPointerMove={(e) => {
               if (!move || e.buttons !== 1) return;
-              const { movementX: dx, movementY: dy } = e;
-              setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, x: x.x + dx / zoom, y: x.y + dy / zoom } : x)));
+              raw.current.x += e.movementX / zoom;
+              raw.current.y += e.movementY / zoom;
+              const { offsetWidth: w, offsetHeight: h } = e.currentTarget;
+              // Snap the box's near edge or far edge to the closest guide within 6 screen px.
+              const snap = (p: number, size: number, axis: "v" | "h") => {
+                let best = p, d = 6 / zoom;
+                for (const g of guides) {
+                  if (g.axis !== axis) continue;
+                  for (const q of [g.pos, g.pos - size]) if (Math.abs(q - p) < d) { d = Math.abs(q - p); best = q; }
+                }
+                return best;
+              };
+              const nx = snap(raw.current.x, w, "v"), ny = snap(raw.current.y, h, "h");
+              setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, x: nx, y: ny } : x)));
             }}
             value={it.text}
             autoFocus
