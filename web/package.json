@@ -8,6 +8,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@grass-ds/css": "^1.9.0",
+    "@grass-ds/react": "^1.9.0",
+    "@grass-ds/tokens": "^1.9.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
