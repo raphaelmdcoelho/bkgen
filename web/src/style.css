@@ -1,8 +1,26 @@
 .center { max-width: 360px; margin: 20vh auto; text-align: center; }
 .editor { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
 .toolbar { display: flex; gap: 8px; margin-bottom: 16px; }
-.spread { position: relative; aspect-ratio: 2 / 1.3; background: #fff; border: 1px solid #ccc; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.spread { position: relative; box-sizing: border-box; background: #fff; border: 1px solid #ccc; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .spread::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #000; transform: translateX(-1px); pointer-events: none; }
 .spread.placing { cursor: text; }
 .text-item { position: absolute; font: inherit; border: 1px dashed #999; background: transparent; padding: 2px 4px; min-width: 120px; }
 .color-pick { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.editor { max-width: none; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 16px; }
+.custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 16px; }
+.custom input { width: 90px; }
+.sheet-scroll { overflow: auto; padding: 24px; }
+.sheet { position: relative; margin: 0 auto; }
+.ruler { position: absolute; font-size: 9px; color: #333; --mm: linear-gradient(var(--d), #666 1px, transparent 0); --cm: linear-gradient(var(--d), #000 1px, transparent 0); }
+.ruler span { position: absolute; }
+.ruler-top, .ruler-bottom { --d: to right; height: 16px; background: var(--mm) 0 var(--e) / 1mm 5px repeat-x, var(--cm) 0 var(--e) / 10mm 10px repeat-x; }
+.ruler-top { --e: 100%; top: -17px; left: 0; }
+.ruler-bottom { --e: 0; bottom: -17px; left: 0; }
+.ruler-top span { top: 0; padding-left: 2px; }
+.ruler-bottom span { bottom: 0; padding-left: 2px; }
+.ruler-left, .ruler-right { --d: to bottom; width: 16px; background: var(--mm) var(--e) 0 / 5px 1mm repeat-y, var(--cm) var(--e) 0 / 10px 10mm repeat-y; }
+.ruler-left { --e: 100%; left: -17px; top: 0; }
+.ruler-right { --e: 0; right: -17px; top: 0; }
+.ruler-left span { left: 0; padding-top: 1px; }
+.ruler-right span { right: 0; padding-top: 1px; }
