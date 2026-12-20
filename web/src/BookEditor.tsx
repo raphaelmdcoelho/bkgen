@@ -1,9 +1,22 @@
 import { useState } from "react";
 import { Button } from "@grass-ds/react/button";
+import type { Size } from "./SizePicker";
 
 type TextItem = { id: number; x: number; y: number; text: string; color: string };
 
-export function BookEditor({ onBack }: { onBack: () => void }) {
+// Ticks every mm, taller every cm, labels every cm.
+function Ruler({ side, mm }: { side: "top" | "bottom" | "left" | "right"; mm: number }) {
+  const horizontal = side === "top" || side === "bottom";
+  return (
+    <div className={`ruler ruler-${side}`} style={{ [horizontal ? "width" : "height"]: `${mm}mm` }}>
+      {Array.from({ length: Math.floor(mm / 10) + 1 }, (_, i) => (
+        <span key={i} style={{ [horizontal ? "left" : "top"]: `${i * 10}mm` }}>{i}</span>
+      ))}
+    </div>
+  );
+}
+
+export function BookEditor({ size, onBack }: { size: Size; onBack: () => void }) {
   const [textTool, setTextTool] = useState(false);
   const [items, setItems] = useState<TextItem[]>([]);
   const [color, setColor] = useState("#000000");
@@ -37,7 +50,13 @@ export function BookEditor({ onBack }: { onBack: () => void }) {
           <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} />
         </label>
       </div>
-      <div className={"spread" + (textTool ? " placing" : "")} onClick={place}>
+      <div className="sheet-scroll">
+        <div className="sheet" style={{ width: `${size.w * 2}mm`, height: `${size.h}mm` }}>
+          <Ruler side="top" mm={size.w * 2} />
+          <Ruler side="bottom" mm={size.w * 2} />
+          <Ruler side="left" mm={size.h} />
+          <Ruler side="right" mm={size.h} />
+      <div className={"spread" + (textTool ? " placing" : "")} style={{ width: "100%", height: "100%" }} onClick={place}>
         {items.map((it) => (
           <input
             key={it.id}
@@ -50,6 +69,8 @@ export function BookEditor({ onBack }: { onBack: () => void }) {
             onChange={(e) => setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, text: e.target.value } : x)))}
           />
         ))}
+      </div>
+        </div>
       </div>
     </div>
   );
