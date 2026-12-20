@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@grass-ds/react/button";
+import { Toolbar } from "@grass-ds/react/toolbar";
 import type { Size } from "./SizePicker";
 
 type TextItem = { id: number; x: number; y: number; text: string; color: string };
@@ -41,19 +41,25 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
 
   return (
     <div className="editor">
-      <div className="toolbar">
-        <Button variant="secondary" onClick={onBack}>Back</Button>
-        <Button variant={textTool ? undefined : "secondary"} aria-pressed={textTool} onClick={() => setTextTool(!textTool)}>
-          Add text
-        </Button>
-        <Button variant={grid ? undefined : "secondary"} aria-pressed={grid} onClick={() => setGrid(!grid)}>
-          Grid
-        </Button>
-        <label className="color-pick">
-          Text color
-          <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} />
-        </label>
-      </div>
+      <Toolbar className="toolbar">
+        <Toolbar.Bar aria-label="Editor">
+          <Toolbar.Button aria-label="Back" title="Back" onClick={onBack}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Add text" title="Add text" aria-pressed={textTool} onClick={() => setTextTool(!textTool)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Grid" title="Grid" aria-pressed={grid} onClick={() => setGrid(!grid)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button panel="color" aria-label="Text color" title="Text color">
+            <span className="gr-toolbar__swatch" style={{ "--gr-toolbar-swatch": color } as React.CSSProperties} />
+          </Toolbar.Button>
+        </Toolbar.Bar>
+        <Toolbar.Bar panel="color" aria-label="Text color">
+          <input type="color" aria-label="Text color" value={color} onChange={(e) => pickColor(e.target.value)} />
+        </Toolbar.Bar>
+      </Toolbar>
       <div className="sheet-scroll">
         <div className="sheet" style={{ width: `${size.w * 2}mm`, height: `${size.h}mm` }}>
           <Ruler side="top" mm={size.w * 2} />
