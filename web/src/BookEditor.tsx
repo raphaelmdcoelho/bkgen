@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Toolbar } from "@grass-ds/react/toolbar";
 import type { Size } from "./SizePicker";
 
@@ -19,6 +19,9 @@ function Ruler({ side, mm }: { side: "top" | "bottom" | "left" | "right"; mm: nu
 export function BookEditor({ size, onBack }: { size: Size; onBack: () => void }) {
   const [textTool, setTextTool] = useState(false);
   const [grid, setGrid] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const scroller = useRef<HTMLDivElement>(null);
+  const clamp = (z: number) => Math.min(4, Math.max(0.25, Math.round(z * 100) / 100));
   const [items, setItems] = useState<TextItem[]>([]);
   const [color, setColor] = useState("#000000");
   const [selected, setSelected] = useState<number | null>(null);
@@ -30,11 +33,22 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
     setItems((xs) => xs.map((x) => (x.id === selected ? { ...x, color: c } : x)));
   };
 
+  // Wheel zooms the sheet; needs a non-passive listener so the page doesn't scroll too.
+  useEffect(() => {
+    const el = scroller.current!;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoom((z) => clamp(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
   const place = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!textTool || e.target !== e.currentTarget) return;
     const r = e.currentTarget.getBoundingClientRect();
     const id = Date.now();
-    setItems((xs) => [...xs, { id, x: e.clientX - r.left, y: e.clientY - r.top, text: "", color }]);
+    setItems((xs) => [...xs, { id, x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom, text: "", color }]);
     setSelected(id);
     setTextTool(false);
   };
@@ -52,6 +66,12 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Toolbar.Button aria-label="Grid" title="Grid" aria-pressed={grid} onClick={() => setGrid(!grid)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16" /></svg>
           </Toolbar.Button>
+          <Toolbar.Button aria-label="Zoom out" title="Zoom out" onClick={() => setZoom(clamp(zoom / 1.1))}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Zoom in" title="Zoom in" onClick={() => setZoom(clamp(zoom * 1.1))}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+          </Toolbar.Button>
           <Toolbar.Button panel="color" aria-label="Text color" title="Text color">
             <span className="gr-toolbar__swatch" style={{ "--gr-toolbar-swatch": color } as React.CSSProperties} />
           </Toolbar.Button>
@@ -60,8 +80,8 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <input type="color" aria-label="Text color" value={color} onChange={(e) => pickColor(e.target.value)} />
         </Toolbar.Bar>
       </Toolbar>
-      <div className="sheet-scroll">
-        <div className="sheet" style={{ width: `${size.w * 2}mm`, height: `${size.h}mm` }}>
+      <div className="sheet-scroll" ref={scroller}>
+        <div className="sheet" style={{ width: `${size.w * 2}mm`, height: `${size.h}mm`, zoom }}>
           <Ruler side="top" mm={size.w * 2} />
           <Ruler side="bottom" mm={size.w * 2} />
           <Ruler side="left" mm={size.h} />
