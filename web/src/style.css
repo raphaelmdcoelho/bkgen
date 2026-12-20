@@ -11,7 +11,7 @@
 .custom input { width: 90px; }
 .sheet-scroll { overflow: auto; padding: 24px; }
 .sheet { position: relative; margin: 0 auto; }
-.ruler { position: absolute; font-size: 9px; color: #333; --mm: linear-gradient(var(--d), #666 1px, transparent 0); --cm: linear-gradient(var(--d), #000 1px, transparent 0); }
+.ruler { position: absolute; font-size: 9px; color: light-dark(#222, #f5f5f5); --mm: linear-gradient(var(--d), currentColor 1px, transparent 0); --cm: linear-gradient(var(--d), currentColor 1px, transparent 0); }
 .ruler span { position: absolute; }
 .ruler-top, .ruler-bottom { --d: to right; height: 16px; background: var(--mm) 0 var(--e) / 1mm 5px repeat-x, var(--cm) 0 var(--e) / 10mm 10px repeat-x; }
 .ruler-top { --e: 100%; top: -17px; left: 0; }
