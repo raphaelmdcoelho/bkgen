@@ -6,10 +6,11 @@
 .spread::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #000; transform: translateX(-1px); pointer-events: none; }
 .spread.placing { cursor: text; }
 .text-item { position: absolute; font: inherit; border: 1px dashed #999; background: transparent; padding: 2px 4px; min-width: 120px; }
-.editor { max-width: none; }
+.editor { max-width: none; margin: 0 auto; padding: 24px 16px; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; }
+body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container scrolls */
 .custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 16px; }
 .custom input { width: 90px; }
-.sheet-scroll { overflow: auto; padding: 24px; }
+.sheet-scroll { overflow: auto; padding: 24px; flex: 1; min-height: 0; }
 .sheet { position: relative; margin: 0 auto; }
 .ruler { position: absolute; font-size: 9px; color: light-dark(#222, #f5f5f5); --mm: linear-gradient(var(--d), currentColor 1px, transparent 0); --cm: linear-gradient(var(--d), currentColor 1px, transparent 0); }
 .ruler span { position: absolute; }
