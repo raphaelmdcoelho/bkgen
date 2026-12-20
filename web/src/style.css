@@ -1,5 +1,7 @@
-* { box-sizing: border-box; }
-body { margin: 0; font: 15px system-ui, sans-serif; color: #1b1b1f; }
-button, .btn { font: inherit; padding: 6px 14px; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; color: inherit; text-decoration: none; display: inline-block; }
-.primary { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
 .center { max-width: 360px; margin: 20vh auto; text-align: center; }
+.editor { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+.toolbar { display: flex; gap: 8px; margin-bottom: 16px; }
+.spread { position: relative; aspect-ratio: 2 / 1.3; background: #fff; border: 1px solid #ccc; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.spread::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #000; transform: translateX(-1px); pointer-events: none; }
+.spread.placing { cursor: text; }
+.text-item { position: absolute; font: inherit; border: 1px dashed #999; background: transparent; padding: 2px 4px; min-width: 120px; }
