@@ -20,6 +20,8 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [textTool, setTextTool] = useState(false);
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [hand, setHand] = useState(false);
+  const [panning, setPanning] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const clamp = (z: number) => Math.min(4, Math.max(0.25, Math.round(z * 100) / 100));
   const [items, setItems] = useState<TextItem[]>([]);
@@ -44,6 +46,19 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
+  // Hand tool (left drag) or middle button (always) pans by scrolling the sheet container.
+  const panStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!(e.button === 1 || (hand && e.button === 0))) return;
+    e.preventDefault(); // also stops the middle-click autoscroll / paste
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setPanning(true);
+  };
+  const panMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!panning) return;
+    e.currentTarget.scrollLeft -= e.movementX;
+    e.currentTarget.scrollTop -= e.movementY;
+  };
+
   const place = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!textTool || e.target !== e.currentTarget) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -60,8 +75,11 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Toolbar.Button aria-label="Back" title="Back" onClick={onBack}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </Toolbar.Button>
-          <Toolbar.Button aria-label="Add text" title="Add text" aria-pressed={textTool} onClick={() => setTextTool(!textTool)}>
+          <Toolbar.Button aria-label="Add text" title="Add text" aria-pressed={textTool} onClick={() => { setTextTool(!textTool); setHand(false); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Hand" title="Hand (or middle mouse button)" aria-pressed={hand} onClick={() => { setHand(!hand); setTextTool(false); }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v7M8 13l-1.5-2a1.5 1.5 0 00-2.4 1.8L8 19a5 5 0 004 2h1a5 5 0 005-5v-3" /></svg>
           </Toolbar.Button>
           <Toolbar.Button aria-label="Grid" title="Grid" aria-pressed={grid} onClick={() => setGrid(!grid)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16" /></svg>
@@ -81,7 +99,14 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
         </Toolbar.Bar>
       </Toolbar>
       <div className="zoom-legend" aria-live="polite">{Math.round(zoom * 100)}%</div>
-      <div className="sheet-scroll" ref={scroller}>
+      <div
+        className={"sheet-scroll" + (hand ? " hand" : "") + (panning ? " panning" : "")}
+        ref={scroller}
+        onPointerDown={panStart}
+        onPointerMove={panMove}
+        onPointerUp={() => setPanning(false)}
+        onPointerCancel={() => setPanning(false)}
+      >
         <div className="sheet" style={{ width: `${size.w * 2}mm`, height: `${size.h}mm`, zoom }}>
           <Ruler side="top" mm={size.w * 2} />
           <Ruler side="bottom" mm={size.w * 2} />
