@@ -80,6 +80,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <input type="color" aria-label="Text color" value={color} onChange={(e) => pickColor(e.target.value)} />
         </Toolbar.Bar>
       </Toolbar>
+      <div className="zoom-legend" aria-live="polite">{Math.round(zoom * 100)}%</div>
       <div className="sheet-scroll" ref={scroller}>
         <div className="sheet" style={{ width: `${size.w * 2}mm`, height: `${size.h}mm`, zoom }}>
           <Ruler side="top" mm={size.w * 2} />
