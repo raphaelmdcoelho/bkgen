@@ -36,7 +36,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   // Delete/Backspace removes the selected guide (unless typing in a text box).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (guideSel === null || (e.key !== "Delete" && e.key !== "Backspace") || e.target instanceof HTMLInputElement) return;
+      if (guideSel === null || (e.key !== "Delete" && e.key !== "Backspace") || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       setGuides((gs) => gs.filter((x) => x.id !== guideSel));
       setGuideSel(null);
     };
@@ -162,9 +162,10 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           />
         ))}
         {items.map((it) => (
-          <input
+          <textarea
             key={it.id}
             className="text-item"
+            rows={1}
             style={{ left: it.x, top: it.y, color: it.color }}
             onFocus={() => setSelected(it.id)}
             onPointerDown={(e) => {
