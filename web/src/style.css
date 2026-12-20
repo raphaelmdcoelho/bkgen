@@ -1,11 +1,11 @@
 .center { max-width: 360px; margin: 20vh auto; text-align: center; }
 .editor { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
-.toolbar { display: flex; gap: 8px; margin-bottom: 16px; }
+.toolbar { margin-bottom: 16px; }
+.gr-toolbar__button[aria-pressed="true"] { background-color: var(--gr-toolbar-button-background-active); }
 .spread { position: relative; box-sizing: border-box; background: #fff; border: 1px solid #ccc; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .spread::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #000; transform: translateX(-1px); pointer-events: none; }
 .spread.placing { cursor: text; }
 .text-item { position: absolute; font: inherit; border: 1px dashed #999; background: transparent; padding: 2px 4px; min-width: 120px; }
-.color-pick { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .editor { max-width: none; }
 .custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 16px; }
 .custom input { width: 90px; }
