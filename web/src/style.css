@@ -7,7 +7,6 @@
 .text-item { position: absolute; font: inherit; border: 1px dashed #999; background: transparent; padding: 2px 4px; min-width: 120px; }
 .color-pick { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .editor { max-width: none; }
-.presets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 16px; }
 .custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 16px; }
 .custom input { width: 90px; }
 .sheet-scroll { overflow: auto; padding: 24px; }
@@ -24,3 +23,9 @@
 .ruler-right { --e: 0; right: -17px; top: 0; }
 .ruler-left span { left: 0; padding-top: 1px; }
 .ruler-right span { right: 0; padding-top: 1px; }
+.card { display: flex; flex-direction: column; gap: 12px; text-align: left; width: min(420px, 100%); padding: 24px; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+.card h1, .card h2 { margin: 0; }
+.card h2 { font-size: 1rem; }
+.card select { padding: 6px; }
+.card .custom { justify-content: flex-start; margin: 0; }
+.card-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
