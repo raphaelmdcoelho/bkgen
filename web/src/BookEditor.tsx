@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Toolbar } from "@grass-ds/react/toolbar";
 import type { Size } from "./SizePicker";
 
+type Guide = { id: number; axis: "v" | "h"; pos: number }; // pos in CSS px from the spread's top-left
 type TextItem = { id: number; x: number; y: number; text: string; color: string };
 
 // Ticks every mm, taller every cm, labels every cm.
@@ -27,6 +28,16 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [items, setItems] = useState<TextItem[]>([]);
   const [color, setColor] = useState("#000000");
   const [selected, setSelected] = useState<number | null>(null);
+  const [guides, setGuides] = useState<Guide[]>([]);
+
+  // New guides start 20mm in from the edge; drag to move, double-click to remove.
+  const addGuide = (axis: "v" | "h") => setGuides((g) => [...g, { id: Date.now(), axis, pos: (20 * 96) / 25.4 }]);
+  const dragGuide = (e: React.PointerEvent<HTMLDivElement>, g: Guide) => {
+    if (e.buttons !== 1 || hand) return;
+    const r = e.currentTarget.parentElement!.getBoundingClientRect();
+    const pos = g.axis === "v" ? (e.clientX - r.left) / zoom : (e.clientY - r.top) / zoom;
+    setGuides((gs) => gs.map((x) => (x.id === g.id ? { ...x, pos } : x)));
+  };
 
   // Click on the blank spread with the text tool active drops a new text box there.
   // Color applies to the focused text box and is the default for new ones.
@@ -113,6 +124,16 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Ruler side="left" mm={size.h} />
           <Ruler side="right" mm={size.h} />
       <div className={"spread" + (textTool ? " placing" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={place}>
+        {guides.map((g) => (
+          <div
+            key={g.id}
+            className={`guide guide-${g.axis}`}
+            style={{ [g.axis === "v" ? "left" : "top"]: g.pos }}
+            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={(e) => dragGuide(e, g)}
+            onDoubleClick={() => setGuides((gs) => gs.filter((x) => x.id !== g.id))}
+          />
+        ))}
         {items.map((it) => (
           <input
             key={it.id}
@@ -128,6 +149,19 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
       </div>
         </div>
       </div>
+      <Toolbar className="toolbar toolbar-bottom">
+        <Toolbar.Bar aria-label="Guidelines">
+          <Toolbar.Button aria-label="Add vertical guide" title="Add vertical guide (drag to move, double-click to remove)" onClick={() => addGuide("v")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8v8M19 8v8" strokeDasharray="2 2" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Add horizontal guide" title="Add horizontal guide (drag to move, double-click to remove)" onClick={() => addGuide("h")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M8 5h8M8 19h8" strokeDasharray="2 2" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Clear guides" title="Clear guides" onClick={() => setGuides([])}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </Toolbar.Button>
+        </Toolbar.Bar>
+      </Toolbar>
     </div>
   );
 }

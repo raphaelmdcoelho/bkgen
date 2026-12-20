@@ -35,3 +35,9 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .sheet-scroll.hand, .sheet-scroll.hand .spread.placing { cursor: grab; }
 .sheet-scroll.panning, .sheet-scroll.panning * { cursor: grabbing; user-select: none; }
 .sheet-scroll.hand .text-item { pointer-events: none; }
+.toolbar-bottom { margin: 16px 0 0; }
+.guide { position: absolute; z-index: 2; background: rgba(255,0,120,.8); touch-action: none; }
+.guide::after { content: ""; position: absolute; inset: -4px; } /* wider hit area */
+.guide-v { top: 0; bottom: 0; width: 1px; cursor: col-resize; }
+.guide-h { left: 0; right: 0; height: 1px; cursor: row-resize; }
+.sheet-scroll.hand .guide { pointer-events: none; }
