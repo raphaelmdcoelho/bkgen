@@ -24,9 +24,10 @@ export function App() {
     <div className="center">
       <img src="/bkgen-logo.png" alt="bkgen" height={120} />
       <p>{user.name}</p>
-      <Button onClick={() => setPicking(true)}>Create a book</Button>
-      {" "}
-      <Button variant="secondary" onClick={() => api.logout().then(() => setUser(null))}>Sign out</Button>
+      <div className="actions">
+        <Button onClick={() => setPicking(true)}>Create a book</Button>
+        <Button variant="secondary" onClick={() => api.logout().then(() => setUser(null))}>Sign out</Button>
+      </div>
     </div>
   );
 }

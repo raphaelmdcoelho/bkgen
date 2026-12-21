@@ -1,4 +1,6 @@
-.center { max-width: 360px; margin: 20vh auto; text-align: center; }
+.center { max-width: 360px; margin: 20vh auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.center p { margin: 0; }
+.center .actions { display: flex; gap: 8px; }
 .editor { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
 .toolbar { margin-bottom: 16px; }
 .gr-toolbar__button[aria-pressed="true"] { background-color: var(--gr-toolbar-button-background-active); }
