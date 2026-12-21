@@ -14,7 +14,7 @@ export function App() {
   if (!user)
     return (
       <div className="center">
-        <h1>bkgen</h1>
+        <img src="/bkgen-logo.png" alt="bkgen" height={120} />
         <Button as="a" href="/api/auth/login">Sign in with Garmr</Button>
       </div>
     );
@@ -22,7 +22,7 @@ export function App() {
   if (picking) return <SizePicker onPick={setSize} onBack={() => setPicking(false)} />;
   return (
     <div className="center">
-      <h1>bkgen</h1>
+      <img src="/bkgen-logo.png" alt="bkgen" height={120} />
       <p>{user.name}</p>
       <Button onClick={() => setPicking(true)}>Create a book</Button>
       {" "}
