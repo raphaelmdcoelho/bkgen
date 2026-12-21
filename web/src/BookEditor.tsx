@@ -3,7 +3,8 @@ import { Toolbar } from "@grass-ds/react/toolbar";
 import type { Size } from "./SizePicker";
 
 type Guide = { id: number; axis: "v" | "h"; pos: number }; // pos in CSS px from the spread's top-left
-type TextItem = { id: number; x: number; y: number; text: string; color: string };
+type TextItem = { id: number; x: number; y: number; text: string; color: string; font: string };
+const FONTS = ["sans-serif", "serif", "monospace", "cursive", "Georgia", "Times New Roman", "Courier New"];
 
 // Ticks every mm, taller every cm, labels every cm.
 function Ruler({ side, mm }: { side: "top" | "bottom" | "left" | "right"; mm: number }) {
@@ -28,6 +29,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const clamp = (z: number) => Math.min(4, Math.max(0.25, Math.round(z * 100) / 100));
   const [items, setItems] = useState<TextItem[]>([]);
   const [color, setColor] = useState("#000000");
+  const [font, setFont] = useState(FONTS[0]);
   const [selected, setSelected] = useState<number | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
   const raw = useRef({ x: 0, y: 0 }); // unsnapped drag position, so snapping never eats movement
@@ -70,6 +72,11 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
     setItems((xs) => xs.map((x) => (x.id === selected ? { ...x, color: c } : x)));
   };
 
+  const pickFont = (f: string) => {
+    setFont(f);
+    setItems((xs) => xs.map((x) => (x.id === selected ? { ...x, font: f } : x)));
+  };
+
   // Wheel zooms the sheet; needs a non-passive listener so the page doesn't scroll too.
   useEffect(() => {
     const el = scroller.current!;
@@ -98,7 +105,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
     if (!textTool || e.target !== e.currentTarget) return;
     const r = e.currentTarget.getBoundingClientRect();
     const id = Date.now();
-    setItems((xs) => [...xs, { id, x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom, text: "", color }]);
+    setItems((xs) => [...xs, { id, x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom, text: "", color, font }]);
     setSelected(id);
     setTextTool(false);
   };
@@ -131,6 +138,14 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Toolbar.Button panel="color" aria-label="Text color" title="Text color">
             <span className="gr-toolbar__swatch" style={{ "--gr-toolbar-swatch": color } as React.CSSProperties} />
           </Toolbar.Button>
+          <Toolbar.Button panel="font" aria-label="Font" title="Font">
+            <span aria-hidden="true" style={{ fontFamily: font, fontWeight: 600 }}>Aa</span>
+          </Toolbar.Button>
+        </Toolbar.Bar>
+        <Toolbar.Bar panel="font" aria-label="Font">
+          <select aria-label="Font" value={font} onChange={(e) => pickFont(e.target.value)}>
+            {FONTS.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+          </select>
         </Toolbar.Bar>
         <Toolbar.Bar panel="color" aria-label="Text color">
           <input type="color" aria-label="Text color" value={color} onChange={(e) => pickColor(e.target.value)} />
@@ -166,7 +181,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             key={it.id}
             className="text-item"
             rows={1}
-            style={{ left: it.x, top: it.y, color: it.color }}
+            style={{ left: it.x, top: it.y, color: it.color, fontFamily: it.font }}
             onFocus={() => setSelected(it.id)}
             onPointerDown={(e) => {
               if (!move) return;
