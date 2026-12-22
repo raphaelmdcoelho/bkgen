@@ -48,3 +48,15 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .image-item { position: absolute; max-width: 50%; max-height: 80%; }
 .spread.moving .image-item { cursor: move; }
 .sheet-scroll.hand .image-item { pointer-events: none; }
+.text-item[hidden], .image-item[hidden] { display: none; }
+.page-count { align-self: center; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.flip { position: absolute; inset: 0; z-index: 3; perspective: 2000px; pointer-events: none; }
+.half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
+.half-right { left: 50%; }
+.half > .spread { width: 200% !important; }
+.half-right > .spread { margin-left: -100%; }
+.leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; }
+.leaf-right { left: 50%; transform-origin: left center; }
+.leaf-left { left: 0; transform-origin: right center; }
+.leaf > .half { left: 0; width: 100%; backface-visibility: hidden; }
+.leaf > .half:last-child { transform: rotateY(180deg); }
