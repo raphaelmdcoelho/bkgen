@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Toolbar } from "@grass-ds/react/toolbar";
 import type { Size } from "./SizePicker";
 
 type Guide = { id: number; axis: "v" | "h"; pos: number }; // pos in CSS px from the spread's top-left
-type TextItem = { id: number; x: number; y: number; text: string; color: string; font: string };
-type ImageItem = { id: number; x: number; y: number; src: string };
+type TextItem = { id: number; x: number; y: number; text: string; color: string; font: string; page: number };
+type ImageItem = { id: number; x: number; y: number; src: string; page: number };
 const FONTS = ["sans-serif", "serif", "monospace", "cursive", "Georgia", "Times New Roman", "Courier New"];
 
 // Ticks every mm, taller every cm, labels every cm.
@@ -38,6 +39,41 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const raw = useRef({ x: 0, y: 0 }); // unsnapped drag position, so snapping never eats movement
   const [guideSel, setGuideSel] = useState<number | null>(null);
 
+  // A "page" here is a spread (two facing pages). Guides belong to the whole book, not to a page.
+  const [page, setPage] = useState(0);
+  const [pageCount, setPageCount] = useState(1);
+  const spread = useRef<HTMLDivElement>(null);
+  const flipLayer = useRef<HTMLDivElement>(null);
+
+  // Turns the leaf around the spine using DOM snapshots of the spread before and after the change.
+  const goTo = (to: number) => {
+    const el = spread.current!, layer = flipLayer.current!;
+    if (layer.hasChildNodes()) return; // a flip is already running
+    const forward = to > page;
+    const before = el.cloneNode(true);
+    flushSync(() => { setPage(to); setSelected(null); });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const half = (snapshot: Node, side: "left" | "right") => {
+      const d = document.createElement("div");
+      d.className = `half half-${side}`;
+      d.append(snapshot.cloneNode(true));
+      return d;
+    };
+    const [from, onto] = forward ? (["right", "left"] as const) : (["left", "right"] as const);
+    const leaf = document.createElement("div");
+    leaf.className = `leaf leaf-${from}`;
+    leaf.append(half(before, from), half(el, onto));
+    layer.append(half(before, onto), leaf); // the old facing page stays until the leaf lands on it
+    leaf.animate({ transform: ["rotateY(0deg)", `rotateY(${forward ? -180 : 180}deg)`] }, { duration: 700, easing: "ease-in-out", fill: "forwards" })
+      .finished.then(() => layer.replaceChildren());
+  };
+
+  const addPage = () => {
+    if (flipLayer.current!.hasChildNodes()) return;
+    flushSync(() => setPageCount(pageCount + 1));
+    goTo(pageCount);
+  };
+
   // Delete/Backspace removes the selected guide (unless typing in a text box).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -58,7 +94,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
     // Snap to the nearest text box edge or the page center within 6 screen px.
     const v = g.axis === "v";
     const targets = [(v ? r.width : r.height) / zoom / 2];
-    e.currentTarget.parentElement!.querySelectorAll(".text-item").forEach((el) => {
+    e.currentTarget.parentElement!.querySelectorAll(".text-item:not([hidden])").forEach((el) => {
       const b = el.getBoundingClientRect();
       const [a, z] = v ? [b.left - r.left, b.right - r.left] : [b.top - r.top, b.bottom - r.top];
       targets.push(a / zoom, z / zoom);
@@ -108,14 +144,14 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const addImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = ""; // allow re-picking the same file
-    if (f) setImages((xs) => [...xs, { id: Date.now(), x: 40, y: 40, src: URL.createObjectURL(f) }]);
+    if (f) setImages((xs) => [...xs, { id: Date.now(), x: 40, y: 40, src: URL.createObjectURL(f), page }]);
   };
 
   const place = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!textTool || e.target !== e.currentTarget) return;
     const r = e.currentTarget.getBoundingClientRect();
     const id = Date.now();
-    setItems((xs) => [...xs, { id, x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom, text: "", color, font }]);
+    setItems((xs) => [...xs, { id, x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom, text: "", color, font, page }]);
     setSelected(id);
     setTextTool(false);
   };
@@ -179,7 +215,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Ruler side="bottom" mm={size.w * 2} />
           <Ruler side="left" mm={size.h} />
           <Ruler side="right" mm={size.h} />
-      <div className={"spread" + (textTool ? " placing" : "") + (move ? " moving" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }}>
+      <div ref={spread} className={"spread" + (textTool ? " placing" : "") + (move ? " moving" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }}>
         {guides.map((g) => (
           <div
             key={g.id}
@@ -193,6 +229,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
         {images.map((im) => (
           <img
             key={im.id}
+            hidden={im.page !== page}
             className="image-item"
             src={im.src}
             alt=""
@@ -209,6 +246,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
         {items.map((it) => (
           <textarea
             key={it.id}
+            hidden={it.page !== page}
             className="text-item"
             rows={1}
             style={{ left: it.x, top: it.y, color: it.color, fontFamily: it.font }}
@@ -244,10 +282,11 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           />
         ))}
       </div>
+          <div className="flip" ref={flipLayer} aria-hidden="true" inert />
         </div>
       </div>
       <Toolbar className="toolbar toolbar-bottom">
-        <Toolbar.Bar aria-label="Guidelines">
+        <Toolbar.Bar aria-label="Guidelines and pages">
           <Toolbar.Button aria-label="Add vertical guide" title="Add vertical guide (drag to move, select + Delete to remove)" onClick={() => addGuide("v")}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8v8M19 8v8" strokeDasharray="2 2" /></svg>
           </Toolbar.Button>
@@ -256,6 +295,16 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           </Toolbar.Button>
           <Toolbar.Button aria-label="Clear guides" title="Clear guides" onClick={() => setGuides([])}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Previous pages" title="Previous pages" disabled={page === 0} onClick={() => goTo(page - 1)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </Toolbar.Button>
+          <span className="page-count" aria-live="polite">Pages {page * 2 + 1}–{page * 2 + 2} of {pageCount * 2}</span>
+          <Toolbar.Button aria-label="Next pages" title="Next pages" disabled={page === pageCount - 1} onClick={() => goTo(page + 1)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Add pages" title="Add two pages at the end of the book" onClick={addPage}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM12.5 10v7M9 13.5h7" /></svg>
           </Toolbar.Button>
         </Toolbar.Bar>
       </Toolbar>
