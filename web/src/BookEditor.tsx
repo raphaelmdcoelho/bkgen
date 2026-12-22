@@ -4,6 +4,7 @@ import type { Size } from "./SizePicker";
 
 type Guide = { id: number; axis: "v" | "h"; pos: number }; // pos in CSS px from the spread's top-left
 type TextItem = { id: number; x: number; y: number; text: string; color: string; font: string };
+type ImageItem = { id: number; x: number; y: number; src: string };
 const FONTS = ["sans-serif", "serif", "monospace", "cursive", "Georgia", "Times New Roman", "Courier New"];
 
 // Ticks every mm, taller every cm, labels every cm.
@@ -25,11 +26,13 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [hand, setHand] = useState(false);
   const [move, setMove] = useState(false);
   const [panning, setPanning] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const clamp = (z: number) => Math.min(4, Math.max(0.25, Math.round(z * 100) / 100));
   const [items, setItems] = useState<TextItem[]>([]);
   const [color, setColor] = useState("#000000");
   const [font, setFont] = useState(FONTS[0]);
+  const [images, setImages] = useState<ImageItem[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
   const raw = useRef({ x: 0, y: 0 }); // unsnapped drag position, so snapping never eats movement
@@ -101,6 +104,13 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
     e.currentTarget.scrollTop -= e.movementY;
   };
 
+  // Object URLs live until the page closes; fine for an editor session.
+  const addImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = ""; // allow re-picking the same file
+    if (f) setImages((xs) => [...xs, { id: Date.now(), x: 40, y: 40, src: URL.createObjectURL(f) }]);
+  };
+
   const place = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!textTool || e.target !== e.currentTarget) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -125,6 +135,9 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           </Toolbar.Button>
           <Toolbar.Button aria-label="Move" title="Move text boxes" aria-pressed={move} onClick={() => { setMove(!move); setTextTool(false); setHand(false); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></svg>
+          </Toolbar.Button>
+          <Toolbar.Button aria-label="Add image" title="Add image (PNG)" onClick={() => fileInput.current!.click()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01" /></svg>
           </Toolbar.Button>
           <Toolbar.Button aria-label="Grid" title="Grid" aria-pressed={grid} onClick={() => setGrid(!grid)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16" /></svg>
@@ -151,6 +164,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <input type="color" aria-label="Text color" value={color} onChange={(e) => pickColor(e.target.value)} />
         </Toolbar.Bar>
       </Toolbar>
+      <input ref={fileInput} type="file" accept="image/png" hidden onChange={addImage} />
       <div className="zoom-legend" aria-live="polite">{Math.round(zoom * 100)}%</div>
       <div
         className={"sheet-scroll" + (hand ? " hand" : "") + (panning ? " panning" : "")}
@@ -174,6 +188,22 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setGuideSel(g.id); }}
             onPointerMove={(e) => dragGuide(e, g)}
             onDoubleClick={() => setGuides((gs) => gs.filter((x) => x.id !== g.id))}
+          />
+        ))}
+        {images.map((im) => (
+          <img
+            key={im.id}
+            className="image-item"
+            src={im.src}
+            alt=""
+            draggable={false}
+            style={{ left: im.x, top: im.y }}
+            onPointerDown={(e) => { if (move) e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerMove={(e) => {
+              if (!move || e.buttons !== 1) return;
+              const dx = e.movementX / zoom, dy = e.movementY / zoom;
+              setImages((xs) => xs.map((x) => (x.id === im.id ? { ...x, x: x.x + dx, y: x.y + dy } : x)));
+            }}
           />
         ))}
         {items.map((it) => (
