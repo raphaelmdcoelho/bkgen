@@ -40,7 +40,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [guideSel, setGuideSel] = useState<number | null>(null);
   const textSelected = items.some((x) => x.id === selected);
 
-  // A "page" here is a spread (two facing pages). Guides belong to the whole book, not to a page.
+  // A "page" here is a spread (two facing pages); -1 is the cover. Guides belong to the whole book, not to a page.
   const [page, setPage] = useState(0);
   const [pageCount, setPageCount] = useState(1);
   const spread = useRef<HTMLDivElement>(null);
@@ -297,10 +297,10 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Toolbar.Button aria-label="Clear guides" title="Clear guides" onClick={() => setGuides([])}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </Toolbar.Button>
-          <Toolbar.Button aria-label="Previous pages" title="Previous pages" disabled={page === 0} onClick={() => goTo(page - 1)}>
+          <Toolbar.Button aria-label="Previous pages" title="Previous pages" disabled={page === -1} onClick={() => goTo(page - 1)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </Toolbar.Button>
-          <span className="page-count" aria-live="polite">Pages {page * 2 + 1}–{page * 2 + 2} of {pageCount * 2}</span>
+          <span className="page-count" aria-live="polite">{page < 0 ? "Back cover | Front cover" : `Pages ${page * 2 + 1}–${page * 2 + 2} of ${pageCount * 2}`}</span>
           <Toolbar.Button aria-label="Next pages" title="Next pages" disabled={page === pageCount - 1} onClick={() => goTo(page + 1)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </Toolbar.Button>
