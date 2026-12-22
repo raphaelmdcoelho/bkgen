@@ -60,3 +60,7 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .leaf-left { left: 0; transform-origin: right center; }
 .leaf > .half { left: 0; width: 100%; backface-visibility: hidden; }
 .leaf > .half:last-child { transform: rotateY(180deg); }
+.layers { position: fixed; z-index: 10; right: 16px; bottom: 48px; display: flex; flex-direction: column; gap: 4px; width: 140px; max-height: 40vh; overflow: auto; padding: 8px; border-radius: 4px; font-size: 12px; background: light-dark(#fff, #222); color: light-dark(#222, #f5f5f5); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.layers div { display: flex; gap: 4px; }
+.layers div button:first-child { flex: 1; text-align: left; }
+.layers button[aria-pressed="true"] { font-weight: 700; outline: 2px solid #0078ff; outline-offset: -2px; }

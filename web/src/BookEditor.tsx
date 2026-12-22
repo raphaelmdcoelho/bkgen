@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Toolbar } from "@grass-ds/react/toolbar";
 import type { Size } from "./SizePicker";
 
 type Guide = { id: number; axis: "v" | "h"; pos: number }; // pos in CSS px from the spread's top-left
-type TextItem = { id: number; x: number; y: number; text: string; color: string; font: string; page: number };
-type ImageItem = { id: number; x: number; y: number; src: string; page: number };
+type TextItem = { id: number; x: number; y: number; text: string; color: string; font: string; layer: number };
+type ImageItem = { id: number; x: number; y: number; src: string; layer: number };
+type Layer = { id: number; page: number; name: string }; // array order is stacking order; each spread keeps at least one
 const FONTS = ["sans-serif", "serif", "monospace", "cursive", "Georgia", "Times New Roman", "Courier New"];
 
 // Ticks every mm, taller every cm, labels every cm.
@@ -43,6 +44,10 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   // A "page" here is a spread (two facing pages); -1 is the cover. Guides belong to the whole book, not to a page.
   const [page, setPage] = useState(0);
   const [pageCount, setPageCount] = useState(1);
+  const [layers, setLayers] = useState<Layer[]>([{ id: -1, page: -1, name: "Layer 1" }, { id: 0, page: 0, name: "Layer 1" }]);
+  const [activeId, setActiveId] = useState(0);
+  const pageLayers = layers.filter((l) => l.page === page);
+  const active = pageLayers.find((l) => l.id === activeId) ?? pageLayers[pageLayers.length - 1];
   const spread = useRef<HTMLDivElement>(null);
   const flipLayer = useRef<HTMLDivElement>(null);
 
@@ -71,8 +76,31 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
 
   const addPage = () => {
     if (flipLayer.current!.hasChildNodes()) return;
-    flushSync(() => setPageCount(pageCount + 1));
+    flushSync(() => {
+      setPageCount(pageCount + 1);
+      setLayers((ls) => [...ls, { id: Date.now(), page: pageCount, name: "Layer 1" }]);
+    });
     goTo(pageCount);
+  };
+
+  const addLayer = () => {
+    const id = Date.now();
+    const n = Math.max(...pageLayers.map((l) => Number(l.name.split(" ")[1]))) + 1;
+    setLayers((ls) => [...ls, { id, page, name: `Layer ${n}` }]);
+    setActiveId(id);
+    setSelected(null);
+  };
+
+  // Deleting a layer deletes everything on it, so ask first when there is something to lose.
+  const deleteLayer = (l: Layer) => {
+    const gone = images.filter((x) => x.layer === l.id);
+    const count = gone.length + items.filter((x) => x.layer === l.id).length;
+    if (count && !confirm(`Delete ${l.name} and its ${count} element(s)?`)) return;
+    gone.forEach((x) => URL.revokeObjectURL(x.src));
+    setImages((xs) => xs.filter((x) => x.layer !== l.id));
+    setItems((xs) => xs.filter((x) => x.layer !== l.id));
+    setLayers((ls) => ls.filter((x) => x.id !== l.id));
+    setSelected(null);
   };
 
   // Delete/Backspace removes the selected guide (unless typing in a text box).
@@ -145,14 +173,14 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const addImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = ""; // allow re-picking the same file
-    if (f) setImages((xs) => [...xs, { id: Date.now(), x: 40, y: 40, src: URL.createObjectURL(f), page }]);
+    if (f) setImages((xs) => [...xs, { id: Date.now(), x: 40, y: 40, src: URL.createObjectURL(f), layer: active.id }]);
   };
 
   const place = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!textTool || e.target !== e.currentTarget) return;
     const r = e.currentTarget.getBoundingClientRect();
     const id = Date.now();
-    setItems((xs) => [...xs, { id, x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom, text: "", color, font, page }]);
+    setItems((xs) => [...xs, { id, x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom, text: "", color, font, layer: active.id }]);
     setSelected(id);
     setTextTool(false);
   };
@@ -227,64 +255,78 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             onDoubleClick={() => setGuides((gs) => gs.filter((x) => x.id !== g.id))}
           />
         ))}
-        {images.map((im) => (
-          <img
-            key={im.id}
-            hidden={im.page !== page}
-            className="image-item"
-            src={im.src}
-            alt=""
-            draggable={false}
-            style={{ left: im.x, top: im.y }}
-            onPointerDown={(e) => { if (move) e.currentTarget.setPointerCapture(e.pointerId); }}
-            onPointerMove={(e) => {
-              if (!move || e.buttons !== 1) return;
-              const dx = e.movementX / zoom, dy = e.movementY / zoom;
-              setImages((xs) => xs.map((x) => (x.id === im.id ? { ...x, x: x.x + dx, y: x.y + dy } : x)));
-            }}
-          />
-        ))}
-        {items.map((it) => (
-          <textarea
-            key={it.id}
-            hidden={it.page !== page}
-            className="text-item"
-            rows={1}
-            style={{ left: it.x, top: it.y, color: it.color, fontFamily: it.font }}
-            onFocus={() => setSelected(it.id)}
-            onPointerDown={(e) => {
-              if (!move) return;
-              e.preventDefault(); // no focus/caret while moving
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setSelected(it.id);
-              raw.current = { x: it.x, y: it.y };
-            }}
-            onPointerMove={(e) => {
-              if (!move || e.buttons !== 1) return;
-              raw.current.x += e.movementX / zoom;
-              raw.current.y += e.movementY / zoom;
-              const { offsetWidth: w, offsetHeight: h } = e.currentTarget;
-              // Snap the box's near edge or far edge to the closest guide within 6 screen px.
-              const snap = (p: number, size: number, axis: "v" | "h") => {
-                let best = p, d = 6 / zoom;
-                for (const g of guides) {
-                  if (g.axis !== axis) continue;
-                  for (const q of [g.pos, g.pos - size]) if (Math.abs(q - p) < d) { d = Math.abs(q - p); best = q; }
-                }
-                return best;
-              };
-              const nx = snap(raw.current.x, w, "v"), ny = snap(raw.current.y, h, "h");
-              setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, x: nx, y: ny } : x)));
-            }}
-            value={it.text}
-            autoFocus
-            aria-label="Text"
-            onChange={(e) => setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, text: e.target.value } : x)))}
-          />
+        {layers.map((l) => (
+          <Fragment key={l.id}>
+          {images.filter((im) => im.layer === l.id).map((im) => (
+            <img
+              key={im.id}
+              hidden={l.page !== page}
+              className="image-item"
+              src={im.src}
+              alt=""
+              draggable={false}
+              style={{ left: im.x, top: im.y }}
+              onPointerDown={(e) => { if (move) e.currentTarget.setPointerCapture(e.pointerId); }}
+              onPointerMove={(e) => {
+                if (!move || e.buttons !== 1) return;
+                const dx = e.movementX / zoom, dy = e.movementY / zoom;
+                setImages((xs) => xs.map((x) => (x.id === im.id ? { ...x, x: x.x + dx, y: x.y + dy } : x)));
+              }}
+            />
+          ))}
+          {items.filter((it) => it.layer === l.id).map((it) => (
+            <textarea
+              key={it.id}
+              hidden={l.page !== page}
+              className="text-item"
+              rows={1}
+              style={{ left: it.x, top: it.y, color: it.color, fontFamily: it.font }}
+              onFocus={() => setSelected(it.id)}
+              onPointerDown={(e) => {
+                if (!move) return;
+                e.preventDefault(); // no focus/caret while moving
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setSelected(it.id);
+                raw.current = { x: it.x, y: it.y };
+              }}
+              onPointerMove={(e) => {
+                if (!move || e.buttons !== 1) return;
+                raw.current.x += e.movementX / zoom;
+                raw.current.y += e.movementY / zoom;
+                const { offsetWidth: w, offsetHeight: h } = e.currentTarget;
+                // Snap the box's near edge or far edge to the closest guide within 6 screen px.
+                const snap = (p: number, size: number, axis: "v" | "h") => {
+                  let best = p, d = 6 / zoom;
+                  for (const g of guides) {
+                    if (g.axis !== axis) continue;
+                    for (const q of [g.pos, g.pos - size]) if (Math.abs(q - p) < d) { d = Math.abs(q - p); best = q; }
+                  }
+                  return best;
+                };
+                const nx = snap(raw.current.x, w, "v"), ny = snap(raw.current.y, h, "h");
+                setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, x: nx, y: ny } : x)));
+              }}
+              value={it.text}
+              autoFocus
+              aria-label="Text"
+              onChange={(e) => setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, text: e.target.value } : x)))}
+            />
+          ))}
+          </Fragment>
         ))}
       </div>
           <div className="flip" ref={flipLayer} aria-hidden="true" inert />
         </div>
+      </div>
+      <div className="layers" role="group" aria-label="Layers">
+        <strong>Layers</strong>
+        {[...pageLayers].reverse().map((l) => (
+          <div key={l.id}>
+            <button type="button" aria-pressed={l.id === active.id} onClick={() => { setActiveId(l.id); setSelected(null); }}>{l.name}</button>
+            <button type="button" aria-label={`Delete ${l.name}`} title="Delete layer and its elements" disabled={pageLayers.length === 1} onClick={() => deleteLayer(l)}>×</button>
+          </div>
+        ))}
+        <button type="button" onClick={addLayer}>Add layer</button>
       </div>
       <Toolbar className="toolbar toolbar-bottom">
         <Toolbar.Bar aria-label="Guidelines and pages">
