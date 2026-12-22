@@ -38,6 +38,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [guides, setGuides] = useState<Guide[]>([]);
   const raw = useRef({ x: 0, y: 0 }); // unsnapped drag position, so snapping never eats movement
   const [guideSel, setGuideSel] = useState<number | null>(null);
+  const textSelected = items.some((x) => x.id === selected);
 
   // A "page" here is a spread (two facing pages). Guides belong to the whole book, not to a page.
   const [page, setPage] = useState(0);
@@ -187,12 +188,12 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Toolbar.Button panel="color" aria-label="Text color" title="Text color">
             <span className="gr-toolbar__swatch" style={{ "--gr-toolbar-swatch": color } as React.CSSProperties} />
           </Toolbar.Button>
-          <Toolbar.Button panel="font" aria-label="Font" title="Font">
+          <Toolbar.Button panel="font" aria-label="Font" title="Font" disabled={!textSelected}>
             <span aria-hidden="true" style={{ fontFamily: font, fontWeight: 600 }}>Aa</span>
           </Toolbar.Button>
         </Toolbar.Bar>
         <Toolbar.Bar panel="font" aria-label="Font">
-          <select aria-label="Font" value={font} onChange={(e) => pickFont(e.target.value)}>
+          <select aria-label="Font" disabled={!textSelected} value={font} onChange={(e) => pickFont(e.target.value)}>
             {FONTS.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
           </select>
         </Toolbar.Bar>
@@ -215,7 +216,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Ruler side="bottom" mm={size.w * 2} />
           <Ruler side="left" mm={size.h} />
           <Ruler side="right" mm={size.h} />
-      <div ref={spread} className={"spread" + (textTool ? " placing" : "") + (move ? " moving" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }}>
+      <div ref={spread} className={"spread" + (textTool ? " placing" : "") + (move ? " moving" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }} onPointerDown={(e) => { if (e.button === 0 && !(e.target instanceof HTMLTextAreaElement)) setSelected(null); }}>
         {guides.map((g) => (
           <div
             key={g.id}
