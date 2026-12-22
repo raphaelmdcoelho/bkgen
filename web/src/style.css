@@ -45,3 +45,6 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .sheet-scroll.hand .guide { pointer-events: none; }
 .guide.selected { background: #0078ff; box-shadow: 0 0 0 1px rgba(0,120,255,.4); }
 .spread.moving .text-item { cursor: move; }
+.image-item { position: absolute; max-width: 50%; max-height: 80%; }
+.spread.moving .image-item { cursor: move; }
+.sheet-scroll.hand .image-item { pointer-events: none; }
