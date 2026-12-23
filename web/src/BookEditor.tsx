@@ -261,6 +261,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             <img
               key={im.id}
               hidden={l.page !== page}
+              inert={l.id !== active.id}
               className="image-item"
               src={im.src}
               alt=""
@@ -278,6 +279,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             <textarea
               key={it.id}
               hidden={l.page !== page}
+              inert={l.id !== active.id}
               className="text-item"
               rows={1}
               style={{ left: it.x, top: it.y, color: it.color, fontFamily: it.font }}
