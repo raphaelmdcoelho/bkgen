@@ -12,6 +12,7 @@
 body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container scrolls */
 .custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 16px; }
 .custom input { width: 90px; }
+.stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; } /* floating panels stay inside it, off the bottom toolbar */
 .sheet-scroll { overflow: auto; padding: 24px; flex: 1; min-height: 0; }
 .sheet { position: relative; margin: 0 auto; }
 .ruler { position: absolute; font-size: 9px; color: light-dark(#222, #f5f5f5); --mm: linear-gradient(var(--d), currentColor 1px, transparent 0); --cm: linear-gradient(var(--d), currentColor 1px, transparent 0); }
@@ -33,7 +34,7 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .card .custom { justify-content: flex-start; margin: 0; }
 .card-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .spread.grid::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, rgba(0,120,255,.35) 1px, transparent 0) 0 0 / 10mm 10mm, linear-gradient(to bottom, rgba(0,120,255,.35) 1px, transparent 0) 0 0 / 10mm 10mm; }
-.zoom-legend { position: fixed; z-index: 10; right: 16px; bottom: 16px; padding: 4px 10px; border-radius: 4px; font-size: 12px; background: light-dark(#fff, #222); color: light-dark(#222, #f5f5f5); box-shadow: 0 1px 4px rgba(0,0,0,.3); pointer-events: none; }
+.zoom-legend { position: absolute; z-index: 10; right: 24px; bottom: 24px; padding: 4px 10px; border-radius: 4px; font-size: 12px; background: light-dark(#fff, #222); color: light-dark(#222, #f5f5f5); box-shadow: 0 1px 4px rgba(0,0,0,.3); pointer-events: none; }
 .sheet-scroll.hand, .sheet-scroll.hand .spread.placing { cursor: grab; }
 .sheet-scroll.panning, .sheet-scroll.panning * { cursor: grabbing; user-select: none; }
 .sheet-scroll.hand .text-item { pointer-events: none; }
@@ -60,7 +61,7 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .leaf-left { left: 0; transform-origin: right center; }
 .leaf > .half { left: 0; width: 100%; backface-visibility: hidden; }
 .leaf > .half:last-child { transform: rotateY(180deg); }
-.layers { position: fixed; z-index: 10; right: 16px; bottom: 48px; display: flex; flex-direction: column; gap: 4px; width: 140px; max-height: 40vh; overflow: auto; padding: 8px; border-radius: 4px; font-size: 12px; background: light-dark(#fff, #222); color: light-dark(#222, #f5f5f5); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.layers { position: absolute; z-index: 10; right: 24px; bottom: 56px; display: flex; flex-direction: column; gap: 4px; width: 140px; max-height: min(40vh, calc(100% - 80px)); box-sizing: border-box; overflow: auto; padding: 8px; border-radius: 4px; font-size: 12px; background: light-dark(#fff, #222); color: light-dark(#222, #f5f5f5); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .layers div { display: flex; gap: 4px; }
 .layers div button:first-child { flex: 1; text-align: left; }
 .layers button[aria-pressed="true"] { font-weight: 700; outline: 2px solid #0078ff; outline-offset: -2px; }

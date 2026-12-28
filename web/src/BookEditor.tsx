@@ -230,7 +230,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
         </Toolbar.Bar>
       </Toolbar>
       <input ref={fileInput} type="file" accept="image/png" hidden onChange={addImage} />
-      <div className="zoom-legend" aria-live="polite">{Math.round(zoom * 100)}%</div>
+      <div className="stage">
       <div
         className={"sheet-scroll" + (hand ? " hand" : "") + (panning ? " panning" : "")}
         ref={scroller}
@@ -327,6 +327,8 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           </div>
         ))}
         <button type="button" onClick={addLayer}>Add layer</button>
+      </div>
+        <div className="zoom-legend" aria-live="polite">{Math.round(zoom * 100)}%</div>
       </div>
       <Toolbar className="toolbar toolbar-bottom">
         <Toolbar.Bar aria-label="Guidelines and pages">
