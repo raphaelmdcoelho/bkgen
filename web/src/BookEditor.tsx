@@ -198,7 +198,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Toolbar.Button aria-label="Hand" title="Hand (or middle mouse button)" aria-pressed={hand} onClick={() => { setHand(!hand); setTextTool(false); setMove(false); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V6a1.5 1.5 0 013 0v7M8 13l-1.5-2a1.5 1.5 0 00-2.4 1.8L8 19a5 5 0 004 2h1a5 5 0 005-5v-3" /></svg>
           </Toolbar.Button>
-          <Toolbar.Button aria-label="Move" title="Move text boxes" aria-pressed={move} onClick={() => { setMove(!move); setTextTool(false); setHand(false); }}>
+          <Toolbar.Button aria-label="Move" title="Move" aria-pressed={move} onClick={() => { setMove(!move); setTextTool(false); setHand(false); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" /></svg>
           </Toolbar.Button>
           <Toolbar.Button aria-label="Add image" title="Add image (PNG)" onClick={() => fileInput.current!.click()}>
@@ -244,7 +244,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
           <Ruler side="bottom" mm={size.w * 2} />
           <Ruler side="left" mm={size.h} />
           <Ruler side="right" mm={size.h} />
-      <div ref={spread} className={"spread" + (textTool ? " placing" : "") + (move ? " moving" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }} onPointerDown={(e) => { if (e.button === 0 && !(e.target instanceof HTMLTextAreaElement)) setSelected(null); }}>
+      <div ref={spread} className={"spread" + (textTool ? " placing" : "") + (move ? " moving" : "") + (grid ? " grid" : "")} style={{ width: "100%", height: "100%" }} onClick={(e) => { setGuideSel(null); place(e); }} onPointerDown={(e) => { if (e.button === 0 && !(e.target instanceof HTMLTextAreaElement) && !(move && e.target instanceof HTMLImageElement)) setSelected(null); }}>
         {guides.map((g) => (
           <div
             key={g.id}
@@ -261,12 +261,16 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             <img
               key={im.id}
               hidden={l.page !== page}
-              className="image-item"
+              className={"image-item" + (im.id === selected ? " selected" : "")}
               src={im.src}
               alt=""
               draggable={false}
               style={{ left: im.x, top: im.y }}
-              onPointerDown={(e) => { if (move) e.currentTarget.setPointerCapture(e.pointerId); }}
+              onPointerDown={(e) => {
+                if (!move || e.button !== 0) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setSelected(im.id);
+              }}
               onPointerMove={(e) => {
                 if (!move || e.buttons !== 1) return;
                 const dx = e.movementX / zoom, dy = e.movementY / zoom;
@@ -278,7 +282,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
             <textarea
               key={it.id}
               hidden={l.page !== page}
-              className="text-item"
+              className={"text-item" + (it.id === selected ? " selected" : "")}
               rows={1}
               style={{ left: it.x, top: it.y, color: it.color, fontFamily: it.font }}
               onFocus={() => setSelected(it.id)}

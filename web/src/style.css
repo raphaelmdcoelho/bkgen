@@ -48,6 +48,7 @@ body:has(.editor) { margin: 0; overflow: hidden; } /* only the sheet container s
 .spread.moving .text-item { cursor: move; }
 .image-item { position: absolute; max-width: 50%; max-height: 80%; }
 .spread.moving .image-item { cursor: move; }
+.spread.moving .selected { outline: 2px solid #0078ff; outline-offset: 2px; }
 .sheet-scroll.hand .image-item { pointer-events: none; }
 .text-item[hidden], .image-item[hidden] { display: none; }
 .page-count { align-self: center; padding: 0 8px; font-size: 12px; white-space: nowrap; }
