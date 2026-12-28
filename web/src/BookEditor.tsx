@@ -48,6 +48,11 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
   const [activeId, setActiveId] = useState(0);
   const pageLayers = layers.filter((l) => l.page === page);
   const active = pageLayers.find((l) => l.id === activeId) ?? pageLayers[pageLayers.length - 1];
+  // Selecting an element also makes its layer the active one.
+  const select = (el: TextItem | ImageItem) => {
+    setSelected(el.id);
+    setActiveId(el.layer);
+  };
   const spread = useRef<HTMLDivElement>(null);
   const flipLayer = useRef<HTMLDivElement>(null);
 
@@ -269,7 +274,7 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
               onPointerDown={(e) => {
                 if (!move || e.button !== 0) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
-                setSelected(im.id);
+                select(im);
               }}
               onPointerMove={(e) => {
                 if (!move || e.buttons !== 1) return;
@@ -285,12 +290,12 @@ export function BookEditor({ size, onBack }: { size: Size; onBack: () => void })
               className={"text-item" + (it.id === selected ? " selected" : "")}
               rows={1}
               style={{ left: it.x, top: it.y, color: it.color, fontFamily: it.font }}
-              onFocus={() => setSelected(it.id)}
+              onFocus={() => select(it)}
               onPointerDown={(e) => {
                 if (!move) return;
                 e.preventDefault(); // no focus/caret while moving
                 e.currentTarget.setPointerCapture(e.pointerId);
-                setSelected(it.id);
+                select(it);
                 raw.current = { x: it.x, y: it.y };
               }}
               onPointerMove={(e) => {
